@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mario Keyboard Game</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: sans-serif;
+      background: skyblue;
+      transition: background 1s ease;
+      overflow: hidden;
+    }
+
+    body.night {
+      background: #1e1e2f;
+    }
+
+    /* Ground */
+    .ground {
+      position: absolute;
+      bottom: 0;
+      height: 100px;
+      width: 100%;
+      background: green;
+    }
+
+    body.night .ground {
+      background: #555;
+    }
+
+    /* Clouds */
+    .cloud {
+      position: absolute;
+      width: 120px;
+      height: 60px;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.8;
+      animation: moveClouds 60s linear infinite;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: '';
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+
+    .cloud::before {
+      width: 80px;
+      height: 80px;
+      left: -30px;
+      top: -20px;
+    }
+
+    .cloud::after {
+      width: 60px;
+      height: 60px;
+      right: -30px;
+      top: -10px;
+    }
+
+    @keyframes moveClouds {
+      0% {
+        left: 100vw;
+      }
+
+      100% {
+        left: -200px;
+      }
+    }
+
+    /* Character using char.png */
+    .mario {
+      position: absolute;
+      bottom: 100px;
+      left: 100px;
+
+      width: 70px;
+      height: 100px;
+
+      background-image: url("char.png");
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+
+      z-index: 5;
+    }
+
+    /* Jump animation */
+    .jumping {
+      animation: jump 1.2s ease-out;
+    }
+
+    @keyframes jump {
+      0% {
+        bottom: 100px;
+      }
+
+      50% {
+        bottom: 250px;
+      }
+
+      100% {
+        bottom: 100px;
+      }
+    }
+
+    /* Obstacles and coins */
+    .obstacle,
+    .coin {
+      position: absolute;
+      bottom: 100px;
+      width: 30px;
+      height: 50px;
+    }
+
+    .obstacle {
+      background: brown;
+      border-radius: 5px;
+      border: 2px solid black;
+    }
+
+    .coin {
+      background: gold;
+      border-radius: 50%;
+      border: 3px solid orange;
+    }
+
+    /* Score */
+    .score-box {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+
+      font-size: 24px;
+      background: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+
+      z-index: 10;
+    }
+
+    /* Coins */
+    #coinBox {
+      top: 60px;
+      position: fixed;
+      left: 10px;
+
+      font-size: 20px;
+      background: white;
+      padding: 8px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+
+      z-index: 10;
+    }
+
+    /* Controls */
+    .controls-hint {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+
+      font-size: 16px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-weight: bold;
+
+      z-index: 10;
+    }
+
+    /* Game over */
+    .game-over {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+
+      transform: translate(-50%, -50%);
+
+      font-size: 40px;
+      background: rgba(255, 0, 0, 0.8);
+      color: white;
+
+      padding: 20px;
+      border-radius: 20px;
+
+      text-align: center;
+      display: none;
+
+      white-space: pre-line;
+      z-index: 20;
+    }
+
+    /* Restart button */
+    #restartBtn {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+
+      transform: translate(-50%, -50%);
+
+      font-size: 20px;
+      padding: 10px 20px;
+
+      border: none;
+      border-radius: 10px;
+
+      background: #007bff;
+      color: white;
+
+      cursor: pointer;
+
+      z-index: 21;
+      display: none;
+    }
+
+    /* Moon */
+    #moon {
+      position: fixed;
+      top: 50px;
+      right: 80px;
+
+      width: 60px;
+      height: 60px;
+
+      background: radial-gradient(white, #ccc);
+      border-radius: 50%;
+
+      box-shadow: 0 0 15px white;
+
+      display: none;
+    }
+
+    /* Stars */
+    .star {
+      position: fixed;
+
+      width: 6px;
+      height: 6px;
+
+      background: white;
+      border-radius: 50%;
+
+      box-shadow: 0 0 6px white;
+
+      display: none;
+
+      animation: twinkle 1.5s infinite alternate ease-in-out;
+    }
+
+    @keyframes twinkle {
+      from {
+        opacity: 0.3;
+        transform: scale(1);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1.5);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Clouds -->
+  <div
+    class="cloud"
+    style="top:40px; animation-delay:0s;">
+  </div>
+
+  <div
+    class="cloud"
+    style="top:100px; animation-delay:10s;">
+  </div>
+
+  <div
+    class="cloud"
+    style="top:60px; animation-delay:20s;">
+  </div>
+
+
+  <!-- Character -->
+  <div
+    class="mario"
+    id="mario">
+  </div>
+
+
+  <!-- Ground -->
+  <div class="ground"></div>
+
+
+  <!-- Score -->
+  <div
+    class="score-box"
+    id="scoreBox">
+    Score: 0
+  </div>
+
+  <div
+    class="score-box"
+    id="coinBox">
+    Coins: 🪙 0
+  </div>
+
+
+  <!-- Controls -->
+  <div class="controls-hint">
+    Press SPACE or UP ARROW to Jump
+  </div>
+
+
+  <!-- Game Over -->
+  <div
+    class="game-over"
+    id="gameOver">
+  </div>
+
+  <button id="restartBtn">
+    Restart
+  </button>
+
+
+  <!-- Moon -->
+  <div id="moon"></div>
+
+
+  <!-- Stars -->
+  <div
+    class="star"
+    style="top: 40px; left: 80%;">
+  </div>
+
+  <div
+    class="star"
+    style="top: 100px; left: 70%;">
+  </div>
+
+  <div
+    class="star"
+    style="top: 60px; left: 90%;">
+  </div>
+
+  <div
+    class="star"
+    style="top: 120px; left: 60%;">
+  </div>
+
+  <div
+    class="star"
+    style="top: 30px; left: 50%;">
+  </div>
+
+
+  <script>
+    const mario = document.getElementById('mario');
+    const scoreBox = document.getElementById('scoreBox');
+    const coinBox = document.getElementById('coinBox');
+    const gameOverText = document.getElementById('gameOver');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let score = 0;
+    let coins = 0;
+    let gameActive = false;
+    let spawnInterval;
+
+
+    /* Speech */
+    function speak(text) {
+      const utter = new SpeechSynthesisUtterance(text);
+
+      utter.lang = 'en-US';
+
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    }
+
+
+    /* Score */
+    function updateScore() {
+      scoreBox.innerText = "Score: " + score;
+    }
+
+
+    /* Coins */
+    function updateCoins() {
+      coinBox.innerText = "Coins: 🪙 " + coins;
+    }
+
+
+    /* Jump */
+    function jump() {
+      if (
+        !gameActive ||
+        mario.classList.contains('jumping')
+      ) {
+        return;
+      }
+
+      mario.classList.add('jumping');
+
+      speak("Jump");
+
+      setTimeout(() => {
+        mario.classList.remove('jumping');
+      }, 1200);
+    }
+
+
+    /* Keyboard controls */
+    document.addEventListener('keydown', (event) => {
+
+      if (
+        event.code === 'Space' ||
+        event.code === 'ArrowUp'
+      ) {
+
+        event.preventDefault();
+
+        if (
+          !gameActive &&
+          gameOverText.style.display === 'block'
+        ) {
+
+          startGame();
+
+        } else {
+
+          jump();
+
+        }
+      }
+    });
+
+
+    /* Game over */
+    function gameOver() {
+
+      gameActive = false;
+
+      gameOverText.innerText =
+        `GAME OVER\nYour Score: ${score}`;
+
+      gameOverText.style.display = 'block';
+
+      restartBtn.style.display = 'block';
+
+      clearInterval(spawnInterval);
+
+      speak("Game over");
+    }
+
+
+    /* Night mode */
+    function applyNightMode() {
+
+      const night =
+        Math.floor(score / 5) % 2 === 1;
+
+      document.body.classList.toggle(
+        'night',
+        night
+      );
+
+      document.getElementById('moon').style.display =
+        night ? 'block' : 'none';
+
+      document.querySelectorAll('.star')
+        .forEach(star => {
+
+          star.style.display =
+            night ? 'block' : 'none';
+
+        });
+    }
+
+
+    /* Spawn obstacles / coins */
+    function spawnObjects() {
+
+      if (!gameActive) {
+        return;
+      }
+
+      const isCoin =
+        Math.random() < 0.4;
+
+      const obj =
+        document.createElement('div');
+
+      obj.className =
+        isCoin ? 'coin' : 'obstacle';
+
+      obj.style.right = '-60px';
+
+      document.body.appendChild(obj);
+
+      let objLeft =
+        window.innerWidth;
+
+      const speed =
+        10 + score * 0.5;
+
+
+      /* Move object */
+      const move =
+        setInterval(() => {
+
+          objLeft -= speed;
+
+          obj.style.left =
+            objLeft + 'px';
+
+
+          /* Collision detection */
+          const marioRect =
+            mario.getBoundingClientRect();
+
+          const objRect =
+            obj.getBoundingClientRect();
+
+
+          if (
+            objRect.left < marioRect.right &&
+            objRect.right > marioRect.left &&
+            objRect.bottom > marioRect.top &&
+            objRect.top < marioRect.bottom
+          ) {
+
+            clearInterval(move);
+
+
+            /* Coin */
+            if (
+              obj.classList.contains('coin')
+            ) {
+
+              score += 2;
+
+              coins++;
+
+              obj.remove();
+
+              updateScore();
+
+              updateCoins();
+
+              applyNightMode();
+
+            }
+
+            /* Obstacle */
+            else {
+
+              gameOver();
+
+            }
+          }
+
+
+          /* Object leaves screen */
+          if (objLeft < -60) {
+
+            clearInterval(move);
+
+            obj.remove();
+
+
+            if (
+              !obj.classList.contains('coin') &&
+              gameActive
+            ) {
+
+              score++;
+
+              updateScore();
+
+              applyNightMode();
+
+            }
+          }
+
+        }, 20);
+    }
+
+
+    /* Start / restart game */
+    function startGame() {
+
+      score = 0;
+
+      coins = 0;
+
+      updateScore();
+
+      updateCoins();
+
+
+      gameOverText.style.display =
+        'none';
+
+      restartBtn.style.display =
+        'none';
+
+
+      /* Remove old objects */
+      document
+        .querySelectorAll('.obstacle, .coin')
+        .forEach(e => e.remove());
+
+
+      /* Reset character */
+      mario.classList.remove('jumping');
+
+      mario.style.bottom = '100px';
+
+
+      /* Reset day/night */
+      document.body.classList.remove('night');
+
+      document.getElementById('moon')
+        .style.display = 'none';
+
+      document.querySelectorAll('.star')
+        .forEach(star => {
+          star.style.display = 'none';
+        });
+
+
+      /* Activate game */
+      gameActive = true;
+
+
+      /* Spawn objects */
+      clearInterval(spawnInterval);
+
+      spawnInterval =
+        setInterval(
+          spawnObjects,
+          1800
+        );
+
+
+      speak("Game started");
+    }
+
+
+    /* Restart button */
+    restartBtn.onclick =
+      startGame;
+
+
+    /* Start automatically */
+    startGame();
+
+  </script>
+
+</body>
+</html>
